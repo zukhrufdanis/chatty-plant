@@ -1,7 +1,6 @@
 import random
 import time
-from bot import send
-
+from bot import send, get_commands
 
 COOLDOWN = 30  # seconds for testing; later 3 * 60 * 60
 
@@ -14,12 +13,11 @@ def complain(moisture):
         return "Enough! I'm a plant, not a fish."
     return "I'm fine."
 
-
 def main():
     moisture = 70
     last_message = None
     last_sent = 0
-    for _ in range(15):
+    while True:
         message = complain(moisture)
         ready = time.time() - last_sent >= COOLDOWN
         if message != last_message and ready:
@@ -29,12 +27,18 @@ def main():
             last_sent = time.time()
 
         moisture -= random.randint(3, 10)  # the soil dries out
-        
+
         if moisture < 15:
-            moisture = 90                  # someone waters it
+            moisture = 70                  # someone waters it
             send("--watering--")
             send(f"Thank you, human! Moisture is now {moisture}%")
-        time.sleep(5)
+
+        # wait 5 seconds while listening for /status
+        next_reading = time.time() + 5
+        while time.time() < next_reading:
+            wait = max(1, int(next_reading - time.time()))
+            if "/status" in get_commands(wait):
+                send(f"{complain(moisture)}\nSoil moisture: {moisture}%")
 
 if __name__ == "__main__":
     main()
