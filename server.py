@@ -2,6 +2,8 @@ import os
 import sqlite3
 from dotenv import load_dotenv
 from flask import Flask, request
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 load_dotenv()
 API_KEY = os.getenv("API_KEY")
@@ -9,6 +11,9 @@ if not API_KEY:
     raise SystemExit("API_KEY is missing in .env")
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 1024  # bytes
+limiter = Limiter(get_remote_address, app=app, storage_uri="memory://")
+
 
 def save(moisture):
     db = sqlite3.connect("plant.db")
@@ -19,6 +24,7 @@ def save(moisture):
     db.close()
 
 @app.post("/moisture")
+@limiter.limit("30 per minute")
 def receive():
     if request.headers.get("X-API-Key") != API_KEY:
         return {"error": "unauthorized"}, 401
