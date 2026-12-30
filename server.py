@@ -31,5 +31,36 @@ def receive():
     save(value)
     return {"saved": value}, 201
 
+@app.get("/latest")
+def latest():
+    db = sqlite3.connect("plant.db")
+    row = db.execute("SELECT moisture FROM readings "
+                     "ORDER BY rowid DESC LIMIT 1").fetchone()
+    db.close()
+    return {"moisture": row[0] if row else None}
+
+@app.get("/")
+def home():
+    return """
+<meta charset="utf-8">
+<h1>Chatty Plant 🌱</h1>
+<h2 id="value">Waiting for data...</h2>
+<script>
+async function update() {
+  const box = document.getElementById("value");
+  try {
+    const data = await (await fetch("/latest")).json();
+    box.textContent = data.moisture === null
+      ? "No readings yet"
+      : "Soil moisture: " + data.moisture + "%";
+  } catch {
+    box.textContent = "Server offline";
+  }
+  setTimeout(update, 1000);
+}
+update();
+</script>
+"""
+
 if __name__ == "__main__":
     app.run(port=5000)
